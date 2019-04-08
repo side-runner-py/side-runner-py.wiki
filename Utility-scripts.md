@@ -1,3 +1,9 @@
+### Json to Yaml
+
+```bash
+python -c "import sys,json,yaml; yaml.dump(json.loads(sys.stdin.read()), sys.stdout, allow_unicode=True)"
+```
+
 ### Regenerate uuid in the `.side` file
 
 * This vim script regenerates uuid, you can use this when you copy `.side` file manually.
