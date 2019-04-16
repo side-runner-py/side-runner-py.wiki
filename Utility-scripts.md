@@ -78,7 +78,7 @@ def run():
     regenerate_uuid(d)
 
     with open(sys.argv[2 if len(sys.argv) > 2 else 1], 'w') as f:
-        yaml.dump(d, f)
+        yaml.dump(d, f, allow_unicode=True)
 
 
 if __name__ == '__main__':
