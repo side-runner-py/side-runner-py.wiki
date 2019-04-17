@@ -162,13 +162,13 @@ def run(c):
     reordered = reorder(d, c.clear_targets)
 
     if c.stdout:
-        yaml.dump(reordered, sys.stdout, allow_unicode=True)
+        f = sys.stdout
     elif c.outputfile is not None:
-        with open(c.outputfile, 'w') as f:
-            yaml.dump(reordered, f, allow_unicode=True)
+        f = open(c.outputfile, 'w')
     else:
-        with open(c.inputfile, 'w') as f:
-            yaml.dump(reordered, f, allow_unicode=True)
+        f = open(c.inputfile, 'w')
+    yaml.dump(reordered, f, allow_unicode=True, default_flow_style=False)
+    f.close()
 
 
 if __name__ == '__main__':
