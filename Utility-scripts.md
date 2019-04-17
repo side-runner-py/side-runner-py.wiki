@@ -84,3 +84,101 @@ def run():
 if __name__ == '__main__':
     run()
 ```
+
+### Yaml `.side` file formatter
+
+* This rearranges keys
+* This clears `targets` value in commands (optional)
+
+```python
+#!/bin/env python
+import yaml
+import argparse
+from collections import OrderedDict
+
+CLEAR_TARGETS = False
+
+
+def reorder(project):
+    project_items = ['id', 'name', 'version', 'url', 'urls', 'plugins', 'suites', 'tests']
+    suite_items = ['id', 'name', 'parallel', 'persistSession', 'timeout', 'tests']
+    test_items = ['id', 'name', 'commands']
+    command_items = ['id', 'command', 'target', 'value', 'comment', 'targets']
+    ordered_project = OrderedDict()
+    ordered_suites = []
+    ordered_tests = []
+
+    for suite in project.get('suites', []):
+        ordered_suite = OrderedDict()
+        for item in suite_items:
+            ordered_suite[item] = suite.pop(item)
+        ordered_suite.update(suite)
+        ordered_suites.append(ordered_suite)
+
+    for test in project.get('tests', []):
+        ordered_test = OrderedDict()
+        for item in test_items:
+            if item != 'commands':
+                ordered_test[item] = test.pop(item)
+
+        ordered_commands = []
+        for command in test.pop('commands', []):
+            ordered_command = OrderedDict()
+            for citem in command_items:
+                ordered_command[citem] = command.pop(citem)
+                if citem == 'targets' and CLEAR_TARGETS:
+                    ordered_command[citem] = []
+            ordered_command.update(command)
+            ordered_commands.append(ordered_command)
+        ordered_test['commands'] = ordered_commands
+
+        ordered_test.update(test)
+        ordered_tests.append(ordered_test)
+
+    for item in project_items:
+        if item == 'suites':
+            ordered_project[item] = ordered_suites
+            project.pop(item)
+        elif item == 'tests':
+            ordered_project[item] = ordered_tests
+            project.pop(item)
+        else:
+            ordered_project[item] = project.pop(item)
+    ordered_project.update(project)
+
+    return ordered_project
+
+
+
+def run(inputfile, outputfile=None):
+    mapping_tag = yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG
+
+    def represent_odict(dumper, instance):
+        return dumper.represent_mapping(mapping_tag, instance.items())
+
+    yaml.add_representer(OrderedDict, represent_odict)
+
+    with open(inputfile) as f:
+        d = yaml.load(f)
+
+    reordered = reorder(d)
+
+    if outputfile is None:
+        outputfile = inputfile
+    with open(outputfile, 'w') as f:
+        yaml.dump(reordered, f, allow_unicode=True)
+
+
+if __name__ == '__main__':
+    p = argparse.ArgumentParser()
+    p.add_argument('--clear-targets', dest='clear_targets', type=int, default=0,
+                   help='if this is set 1, clear target candidates in commands')
+    p.add_argument('inputfile')
+    p.add_argument('outputfile', nargs='?')
+
+    c = p.parse_args()
+    if c.clear_targets:
+        CLEAR_TARGETS = True
+
+    run(c.inputfile, c.outputfile)
+```
