@@ -92,14 +92,13 @@ if __name__ == '__main__':
 
 ```python
 #!/bin/env python
+import sys
 import yaml
 import argparse
 from collections import OrderedDict
 
-CLEAR_TARGETS = False
 
-
-def reorder(project):
+def reorder(project, clear_targets=None):
     project_items = ['id', 'name', 'version', 'url', 'urls', 'plugins', 'suites', 'tests']
     suite_items = ['id', 'name', 'parallel', 'persistSession', 'timeout', 'tests']
     test_items = ['id', 'name', 'commands']
@@ -126,7 +125,7 @@ def reorder(project):
             ordered_command = OrderedDict()
             for citem in command_items:
                 ordered_command[citem] = command.pop(citem)
-                if citem == 'targets' and CLEAR_TARGETS:
+                if citem == 'targets' and clear_targets:
                     ordered_command[citem] = []
             ordered_command.update(command)
             ordered_commands.append(ordered_command)
@@ -149,8 +148,7 @@ def reorder(project):
     return ordered_project
 
 
-
-def run(inputfile, outputfile=None):
+def run(c):
     mapping_tag = yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG
 
     def represent_odict(dumper, instance):
@@ -158,27 +156,28 @@ def run(inputfile, outputfile=None):
 
     yaml.add_representer(OrderedDict, represent_odict)
 
-    with open(inputfile) as f:
+    with open(c.inputfile) as f:
         d = yaml.load(f)
 
-    reordered = reorder(d)
+    reordered = reorder(d, c.clear_targets)
 
-    if outputfile is None:
-        outputfile = inputfile
-    with open(outputfile, 'w') as f:
-        yaml.dump(reordered, f, allow_unicode=True)
+    if c.stdout:
+        yaml.dump(reordered, sys.stdout, allow_unicode=True)
+    elif c.outputfile is not None:
+        with open(c.outputfile, 'w') as f:
+            yaml.dump(reordered, f, allow_unicode=True)
+    else:
+        with open(c.inputfile, 'w') as f:
+            yaml.dump(reordered, f, allow_unicode=True)
 
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
-    p.add_argument('--clear-targets', dest='clear_targets', type=int, default=0,
-                   help='if this is set 1, clear target candidates in commands')
+    p.add_argument('--clear-targets', dest='clear_targets', action='store_true')
+    p.add_argument('--stdout', dest='stdout', action='store_true')
     p.add_argument('inputfile')
     p.add_argument('outputfile', nargs='?')
-
     c = p.parse_args()
-    if c.clear_targets:
-        CLEAR_TARGETS = True
 
-    run(c.inputfile, c.outputfile)
+    run(c)
 ```
